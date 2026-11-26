@@ -6,7 +6,9 @@ export const CreateProgramResponseSchema = z.object({
     title: z.string().min(3),
     overview: z.string().min(10),
     fees: z.number(),
-    durationInWeeks: z.number()
+    durationInWeeks: z.number(),
+    mode: z.enum(['ONLINE', 'OFFLINE', 'HYBRID']),
+    category: z.enum(['Engineering','Management','Commerce','General']) 
 });
 
 export const UpdateProgramResponseSchema = CreateProgramResponseSchema;

@@ -9,7 +9,7 @@ const authRouter = express.Router();
 
 authRouter.get('/google', getGoogleLoginPage)
 authRouter.get('/google/callback', getGoogleLoginCallback)
-authRouter.get('/me', authMiddleware, checkMe);
+authRouter.get('/me', authMiddleware,checkMe);
 
 
 authRouter.post('/logout', authMiddleware, logOutUser);

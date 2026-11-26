@@ -1,13 +1,14 @@
 import type { Request, Response } from "express";
 import type { CookieOptions } from "express";
 import { decodeIdToken, generateCodeVerifier, generateState } from "arctic";
-import { google } from "../../utils/google.js";
+import { google } from "../../config/google.js";
 import { log } from "console";
 import * as authService from "./auth.service.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { redis } from "../../config/redis.js";
 import { sendResponse } from "../../utils/ApiResponse.js";
 import type { RegisterAdminInput } from "./auth.validation.js";
+import { env } from "../../config/env.js";
 
 
 interface GoogleClaims {
@@ -29,7 +30,7 @@ export const logOutUser = async (req: Request, res: Response) => {
     // await redis.set(`invalidated:user:${req.user.id}:token`, accessToken);
     const redisKey = `blacklisted:token:${accessToken}`
     await redis.set(redisKey, 'true', {
-        EX: 60
+        EX: 60 * 10
     });
 
     // clear the cookie
@@ -74,8 +75,8 @@ export const registerAdmin = async(req: Request, res: Response) => {
 
 export const getGoogleLoginPage = async (req: Request, res: Response) => {
     // if user is already logged , then redirect it to homepage
-    // if(req.user)
-    //     return res.redirect("/");
+    if(req.user)
+        return res.redirect("/");
 
     const state = generateState();
     const codeVerifier = generateCodeVerifier();
@@ -119,7 +120,7 @@ export const getGoogleLoginCallback = async (req: Request, res: Response) => {
 
     if (error) {
         clearOAuthCookies();
-        return res.redirect('/auth/login');
+        return res.redirect(`${env.FRONTEND_URL}/login`);
     }
 
 
@@ -131,14 +132,15 @@ export const getGoogleLoginCallback = async (req: Request, res: Response) => {
         state !== storedState
     ) {
         clearOAuthCookies();
-        return res.redirect("/auth/login");
+        return res.redirect(`${env.FRONTEND_URL}/login`);
     }
 
 
     const tokens = await google.validateAuthorizationCode(code, storedCodeVerifier);
     if (!tokens) {
         clearOAuthCookies();
-        return res.redirect("/auth/login");
+        return res.redirect(`${env.FRONTEND_URL}/login`);
+        
     }
 
     console.log(tokens);
@@ -151,10 +153,11 @@ export const getGoogleLoginCallback = async (req: Request, res: Response) => {
         // email_verified !== true
     ) {
         clearOAuthCookies();
-        return res.redirect("/auth/login"); // give urls of frontend page , maybe again the login page as we get some error
+        return res.redirect(`${env.FRONTEND_URL}/login`); // give urls of frontend page , maybe again the login page as we get some error
     }
 
     try {
+        let isNewUser:boolean = false;
         // check whether this googleId is for some user
         let user = await authService.getUserByGoogleId(googleUserId);
 
@@ -165,7 +168,7 @@ export const getGoogleLoginCallback = async (req: Request, res: Response) => {
         if (user) {
             if (user.googleId && user.googleId !== googleUserId) {
                 clearOAuthCookies();
-                return res.redirect('/auth/login');
+                return res.redirect(`${env.FRONTEND_URL}/login`);
             }
 
             // user already exists with this email but the google oauth isn't linked
@@ -176,11 +179,13 @@ export const getGoogleLoginCallback = async (req: Request, res: Response) => {
                 });
             }
         }
-        else { // create a new user as both the google id and email isnot used
+        else { // create a new user as both the google id and email is not used
             user = await authService.createUserWithOauth({
                 email,
                 googleId: googleUserId
             });
+
+            isNewUser = true;
         }
 
 
@@ -188,19 +193,23 @@ export const getGoogleLoginCallback = async (req: Request, res: Response) => {
         const result = await authService.authenticateUser({ id: user.id, email: user.email, role: user.role });
         res.cookie('accessToken', result.accessToken, {
             httpOnly: true,
-            secure: false,
-            sameSite: 'lax',
+            secure: true,
+            sameSite: 'none',
+            // sameSite: 'lax',
             maxAge: 10 * 60 * 1000,
             path: '/'
         })
 
-        // return res.redirect(process.env.FRONTEND_URL ?? "http://localhost:5173");
-        return sendResponse(
-            res, 
-            200,
-            user,
-            'googleOauthSuccessful'
-        )
+        if(isNewUser)
+            return res.redirect(`${env.FRONTEND_URL}/register`);
+
+        return res.redirect(`${env.FRONTEND_URL}/user/dashboard`);
+        // return sendResponse(
+        //     res, 
+        //     200,
+        //     user,
+        //     'googleOauthSuccessful'
+        // )
     } catch (error) {
         clearOAuthCookies();
         throw error;

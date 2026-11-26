@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 210mm; height: 297mm; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #222; }
+  .page {
+    position: relative; width: 210mm; height: 297mm; overflow: hidden;
+    /* triple braces: data URLs must not be HTML-escaped inside <style> */
+    background: url("{{{backgroundImage}}}") no-repeat 0 0;
+    background-size: 210mm 297mm;
+  }
+  .field { position: absolute; font-size: 10pt; line-height: 1.2; white-space: nowrap; }
+  .fit { overflow: hidden; }
+  .ref { left: 156.0mm; top: 43.6mm; width: 42mm; }
+  .date { left: 156.0mm; top: 48.9mm; width: 42mm; }
+  .recipient { left: 21.2mm; top: 77.5mm; width: 95mm; white-space: normal; line-height: 1.5; }
+  .greeting-name { left: 35.4mm; top: 105.3mm; font-weight: bold; }
+  .v1 { left: 84.0mm; top: 146.6mm; }
+  .v2 { left: 84.0mm; top: 153.2mm; }
+  .v3 { left: 84.0mm; top: 159.8mm; }
+  .v4 { left: 84.0mm; top: 166.4mm; }
+  .v5 { left: 84.0mm; top: 173.0mm; }
+  .v6 { left: 84.0mm; top: 179.7mm; }
+  /* empty space between "Sincerely," and "Co-founder & CEO" */
+  .signature { position: absolute; left: 20.5mm; top: 235.5mm; height: 18mm; max-width: 55mm; object-fit: contain; object-position: left bottom; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="field ref fit">{{referenceNumber}}</div>
+  <div class="field date fit">{{issueDate}}</div>
+
+  <div class="field recipient">
+    {{studentName}}<br>
+    {{universityRollNumber}}<br>
+    {{institutionName}}
+  </div>
+
+  <div class="field greeting-name">{{studentName}}</div>
+
+  <div class="field v1">{{studentName}}</div>
+  <div class="field v2">{{institutionName}}</div>
+  <div class="field v3">{{programme}} - Semester {{semester}}</div>
+  <div class="field v4">{{internshipDomain}}</div>
+  <div class="field v5">{{startDate}} to {{endDate}} (Total: {{totalHours}} Hours)</div>
+  <div class="field v6">{{modeOfInternship}}</div>
+
+  {{#if signatureImage}}
+  <img class="signature" src="{{signatureImage}}" alt="Authorized signature">
+  {{/if}}
+</div>
+</body>
+</html>

@@ -1,9 +1,11 @@
 import "dotenv/config"
 import { Google } from "arctic";
+import { env } from "./env.js";
 
-const clientId = process.env.GOOGLE_CLIENT_ID;
-const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-const callbackURL = process.env.GOOGLE_CALLBACK_URL;
+
+const clientId = env.GOOGLE_CLIENT_ID;
+const clientSecret = env.GOOGLE_CLIENT_SECRET;
+const callbackURL = env.GOOGLE_CALLBACK_URL;
 
 if(!clientId || !clientSecret || !callbackURL)
     throw new Error("Missing Google OAuth environment variables");

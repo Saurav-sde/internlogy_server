@@ -26,7 +26,13 @@ export const authMiddleware = async(req: Request, res: Response, next: NextFunct
         throw new ApiError(401, 'invalid token');
 
     // verify the token
-    const payload = jwt.verify(accessToken, env.JWT_SECRET) as JwtPayload;
+    let payload: JwtPayload;
+    try {
+        payload = jwt.verify(accessToken, env.JWT_SECRET) as JwtPayload;
+    } catch {
+        // jwt.verify throws when the token is expired, malformed or tampered with
+        throw new ApiError(401, 'invalid token');
+    }
     if(!payload)
         throw new ApiError(401, 'invalid token');
 
@@ -48,7 +54,8 @@ export const authMiddleware = async(req: Request, res: Response, next: NextFunct
     req.user = {
         email: user.email,
         role: user.role,
-        id: user.id
+        id: user.id,
+        name: user.name ?? ""
     }
 
     next();

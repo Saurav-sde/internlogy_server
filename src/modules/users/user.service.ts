@@ -66,6 +66,7 @@ export const createUser = async (input: CreateUserInput) => {
 
 // not tested
 export const updateUser = async(input: UpdateUserInput, id:number) => {
+    console.log("inside service of update user")
     const {name, phoneNo, dob, gender, university, college, course, graduationYear, currentYear, registrationId} = input;
 
     // check whether id exists or not
@@ -74,7 +75,7 @@ export const updateUser = async(input: UpdateUserInput, id:number) => {
         select: {
             id: true,
             email: true,
-            password: true
+            // password: true
         }
     });
     
@@ -98,7 +99,7 @@ export const updateUser = async(input: UpdateUserInput, id:number) => {
             registrationId
         }
     });
-
+    console.log("outside service of update user")
     return result;
 }
 

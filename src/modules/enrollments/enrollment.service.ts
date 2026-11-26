@@ -3,6 +3,7 @@ import { EnrollmentStatus } from "../../generated/prisma/enums.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { getProgram } from "../programs/program.service.js";
 import { getUser } from "../users/user.service.js";
+import { queueOfferLetter } from "../documents/document.service.js";
 import type { CreateEnrollmentInput, UpdateEnrollmentInput, UpdateEnrollmentStatusInput } from "./enrollment.validation.js";
 
 // TESTED: working as expected
@@ -16,7 +17,7 @@ export const createEnrollment = async(input: CreateEnrollmentInput) => {
     const {programId, userId} = input;
 
     // check whether program and user exists 
-    const [program, student] = await Promise.all([getProgram(programId), getUser(userId)]);
+    const [program, user] = await Promise.all([getProgram(programId), getUser(userId)]);
 
     // check whether the user is already enrolled
     const existingEnrollment = await prisma.enrollment.findUnique({
@@ -31,12 +32,22 @@ export const createEnrollment = async(input: CreateEnrollmentInput) => {
     if(existingEnrollment)
         throw new ApiError(409, 'user is already enrolled in this program');
 
-    // create a new enrollment
-    const enrollment = await prisma.enrollment.create({
-        data: {
-            programId,
-            userId
-        }
+    // create the enrollment + its offer letter together, same as the payment webhook does
+    const enrollment = await prisma.$transaction(async (tx) => {
+        const created = await tx.enrollment.create({
+            data: {
+                programId,
+                userId
+            }
+        });
+
+        await queueOfferLetter(tx, {
+            enrollmentId: created.id,
+            recipientName: user.name ?? "",
+            programTitle: program.title,
+        });
+
+        return created;
     });
 
     return enrollment;

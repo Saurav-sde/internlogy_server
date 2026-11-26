@@ -27,6 +27,27 @@ enum EnrollmentStatus {
   SUSPENDED
 }
 
+enum NotificationStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  PARTIAL_FAILED
+  FAILED
+}
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum DeliveryStatus {
+  PENDING
+  PROCESSING
+  SENT
+  DELIVERED
+  FAILED
+}
 model User {
   id Int @id @default(autoincrement())
   email String @unique
@@ -48,15 +69,35 @@ model User {
   currentYear Int?
   registrationId String? 
 
+  // consent 
+  emailVerified Boolean @default(true)
+  phoneVerified Boolean @default(false)
+  // whatsappOptIn Boolean? @default(true)
+  // whatsappOptInAt DateTime @default(now())
+
   enrollments Enrollment[]
-  paymnets Payment[]
+  payments Payment[]
+  notificationPreference NotificationPreference?
+  
+  notifications Notification[]
 
   isActive Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt @default(now())
 }
 
+enum ProgramMode {
+  ONLINE
+  OFFLINE
+  HYBRID
+}
 
+enum ProgramCategory {
+  Engineering
+  Management
+  Commerce
+  General
+}
 
 model Program {
   id Int @id @default(autoincrement())
@@ -64,6 +105,9 @@ model Program {
   fees Int 
   overview String
   durationInWeeks Int 
+
+  mode ProgramMode @default(ONLINE)
+  category ProgramCategory @default(Engineering)
 
   modules Module[]
   enrollments Enrollment[]
@@ -103,6 +147,7 @@ model Enrollment {
 
   program Program @relation(fields: [programId], references: [id])
   user User @relation(fields: [userId], references: [id])
+  documents EnrollmentDocument[]
 
   @@unique([userId, programId])
 }
@@ -137,4 +182,135 @@ model Payment {
 
   program Program @relation(fields: [programId], references: [id])
   user User @relation(fields: [userId], references: [id])
+}
+
+
+
+
+model NotificationPreference {
+  id Int @id @default(autoincrement())
+  userId Int @unique
+
+  emailEnabled Boolean @default(true)  
+  smsEnabled Boolean @default(true)
+  whatsappEnabled Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+
+model Notification {
+  id Int @id @default(autoincrement())
+  userId Int?
+
+  title String 
+  message String
+  data Json?
+
+  status NotificationStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  
+  notificationDeliveries NotificationDelivery[] 
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+
+model NotificationDelivery {
+  id Int @id @default(autoincrement())
+  notificationId Int
+
+  channel NotificationChannel
+  status DeliveryStatus @default(PENDING)
+
+  recipient      String // email, sms no., whatsapp no.
+
+  provider       String? // store which 3rd party service handled the delivery 
+  providerMessageId String? 
+
+  sentAt         DateTime? // Stores when the 3rd party accepted the message
+  deliveredAt    DateTime? // Stores when the provider confirms successful delivery.
+  failedAt       DateTime? // Stores when the delivery was marked as failed.
+
+  lastError      String?
+
+  idempotencyKey String @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  notification Notification @relation(fields: [notificationId], references: [id],onDelete: Cascade)
+  
+  @@unique([notificationId, channel])
+}
+
+
+
+enum DocumentType {
+  OFFER_LETTER
+  CERTIFICATE
+}
+
+enum DocumentStatus {
+  PENDING
+  PROCESSING
+  GENERATED
+  FAILED
+}
+
+model EnrollmentDocument {
+  id          Int         @id @default(autoincrement())
+  certId      String    @unique @default(uuid()) @db.Uuid
+  enrollmentId Int
+  type        DocumentType
+  status      DocumentStatus @default(PENDING)
+
+  // snapshot at issue time
+  recipientName String?
+  programTitle String?
+
+
+  s3Key       String?        @unique
+  fileName    String?
+  contentType String?        @default("application/pdf")
+  fileSize    Int?
+
+  attempts    Int            @default(0)
+  lastError   String?
+
+  generatedAt DateTime?
+  revoked Boolean @default(false)
+  revokedAt DateTime?
+  revokedReason String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  enrollment  Enrollment     @relation(fields: [enrollmentId], references: [id])
+
+  @@unique([enrollmentId, type])
+  @@index([status, createdAt])
+}
+
+
+model WebhookEvent {
+  id Int @id @default(autoincrement())
+  eventId String @unique
+  eventType String
+  createdAt DateTime @default(now())
+}
+
+model OutboxEvent {
+  id Int @id @default(autoincrement())
+  eventType String
+  payload Json
+  processedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([processedAt, createdAt])
 }

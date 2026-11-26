@@ -14,7 +14,9 @@ export const createProgram = async(input: CreateProgramInput) => {
         title,
         overview,
         fees,
-        durationInWeeks
+        durationInWeeks,
+        mode,
+        category
     } = input;
 
     const result: CreateProgramResponse = await prisma.program.create({
@@ -22,7 +24,9 @@ export const createProgram = async(input: CreateProgramInput) => {
             title: title.trim(),
             overview: overview.trim(),
             fees,
-            durationInWeeks
+            durationInWeeks,
+            mode,
+            category
         }
     });
 
@@ -60,7 +64,15 @@ export const updateProgram = async(input: UpdateProgramInput, programId: number)
 
 // TESTED: working as expected
 export const getAllPrograms = async() => {
-    const programs = await prisma.program.findMany({});
+    const programs = await prisma.program.findMany({
+        select: {
+            id: true,
+            title: true,
+            category: true,
+            mode: true,
+            durationInWeeks: true
+        }
+    });
     return programs;
 }
 
@@ -86,9 +98,13 @@ export const getProgram = async(programId: number) => {
 
 export const getAllModulesOfProgram = async(programId: number) => {
     // check whether program exists or not
-    const program = getProgram(programId);
+    const program = await getProgram(programId);
     const result = await prisma.module.findMany({
-        where: {programId}
+        where: {programId},
+        omit: {
+            createdAt: true,
+            updatedAt: true
+        }
     });
     return result;
 }

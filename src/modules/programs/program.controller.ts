@@ -5,6 +5,7 @@ import type {CreateProgramInput, UpdateProgramInput} from "./program.validation.
 import type { CreateProgramResponse, UpdateProgramResponse } from "./program.response.js";
 import { sendResponse } from "../../utils/ApiResponse.js";
 import { ApiError } from "../../utils/ApiError.js";
+import prisma from "../../config/prisma.js";
 
 
 export const createProgram =  async(req: Request, res: Response) => {
@@ -52,8 +53,17 @@ export const getProgram = async(req: Request, res: Response) => {
     const programId = Number(req.params.programId);
     if(!programId || !Number.isInteger(programId) || programId <= 0) 
         throw new ApiError(400, 'invalid or missing program id');
-    
-    const result = await programService.getProgram(Number(req.params.programId));
+    // name of all the modules of the program
+
+
+    const [program, allModules] = await Promise.all([programService.getProgram(Number(req.params.programId)), programService.getAllModulesOfProgram(Number(req.params.programId))])
+  
+
+    const result = {
+        program,
+        modules: allModules
+    }
+
     return sendResponse(
         res,
         200,
