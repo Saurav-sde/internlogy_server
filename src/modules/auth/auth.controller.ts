@@ -196,7 +196,7 @@ export const getGoogleLoginCallback = async (req: Request, res: Response) => {
             secure: true,
             sameSite: 'none',
             // sameSite: 'lax',
-            maxAge: 10 * 60 * 1000,
+            maxAge:  30 * 60 * 1000,
             path: '/'
         })
 
