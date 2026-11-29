@@ -72,7 +72,7 @@ const buildPdf = async (doc: LoadedDocument, issuedAt: Date): Promise<Buffer> =>
         case "OFFER_LETTER":
             return generateOfferLetter({
                 ...common,
-                referenceNumber: doc.certId,
+                referenceNumber: String(doc.id),
                 universityRollNumber: user.registrationId ?? "N/A",
                 institutionName: user.college ?? user.university ?? "N/A",
                 programme: user.course ?? "N/A",
@@ -120,7 +120,13 @@ const processDocument = async (job: Job<DocumentJobData>) => {
 
         // 3. Upload — deterministic key, so a regenerate overwrites the old file
         const typeSlug = doc.type.toLowerCase().replace("_", "-");
-        const key = `documents/${typeSlug}/${doc.certId}.pdf`;
+
+        let key: string;
+        if(doc.type === 'OFFER_LETTER')
+            key = `offer-letter/${typeSlug}/${doc.certId}.pdf`;
+        else 
+            key = `certificate/${typeSlug}/${doc.certId}.pdf`;
+
         const fileName = documentFileName(doc.type, doc.certId);
 
         const { size } = await uploadPdf(key, pdf);
@@ -132,7 +138,7 @@ const processDocument = async (job: Job<DocumentJobData>) => {
                 where: { id: documentId },
                 data: {
                     status: "GENERATED",
-                    s3Key: key,
+                    s3Key: key, 
                     fileName,
                     fileSize: size,
                     contentType: "application/pdf",
