@@ -119,12 +119,13 @@ const loadDocument = (documentId: number) =>
 const sendEmail = (doc: LoadedDocument, to: string, attachment: { url: string; fileName: string }) => {
     const { user, program, createdAt } = doc.enrollment;
     const name = doc.recipientName || user.name || "Student";
+    const programName = doc.programTitle || program.title;
 
     if (doc.type === "CERTIFICATE") {
         return sendCertificateEmail({
             email: to,
             name,
-            programName: doc.programTitle,
+            programName,
             completionDate: formatDocumentDate(doc.generatedAt ?? new Date()),
             certificateId: doc.certId,
             verificationUrl: `${env.BACKEND_URL}/api/v1/documents/verify/${doc.certId}`,
@@ -135,7 +136,7 @@ const sendEmail = (doc: LoadedDocument, to: string, attachment: { url: string; f
     return sendEnrollmentEmail({
         email: to,
         name,
-        programName: doc.programTitle,
+        programName,
         enrollmentId: String(doc.enrollmentId),
         startDate: formatDocumentDate(createdAt),
         duration: `${program.durationInWeeks} weeks`,
@@ -147,6 +148,7 @@ const sendEmail = (doc: LoadedDocument, to: string, attachment: { url: string; f
 
 const sendWhatsApp = (doc: LoadedDocument, to: string, attachment: { url: string; fileName: string }) => {
     const name = doc.recipientName || doc.enrollment.user.name || "Student";
+    const programName = doc.programTitle || doc.enrollment.program.title;
 
     return sendWhatsAppDocument({
         to,
@@ -154,7 +156,7 @@ const sendWhatsApp = (doc: LoadedDocument, to: string, attachment: { url: string
             ? env.MSG91_WHATSAPP_CERTIFICATE_TEMPLATE
             : env.MSG91_WHATSAPP_OFFER_LETTER_TEMPLATE,
         document: attachment,
-        bodyParams: [name, doc.programTitle], // {{1}} = name, {{2}} = program
+        bodyParams: [name, programName], // {{1}} = name, {{2}} = program
     });
 };
 
